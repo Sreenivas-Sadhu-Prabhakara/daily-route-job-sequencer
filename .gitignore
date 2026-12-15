@@ -1,0 +1,19 @@
+# the built binary
+/daily-route-job-sequencer
+/daily-route-job-sequencer.exe
+
+# the board — these are somebody's customers, their addresses and their
+# telephone numbers. Never commit them.
+*-data.json
+*-data.json.tmp-*
+day-plan.csv
+
+# scratch space for local runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

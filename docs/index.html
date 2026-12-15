@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Daily Route &amp; Job Sequencer · Open MSME</title>
+<meta name="description" content="A free, single-binary tool that sequences a small service firm's day by locality and time window, shows why each call landed where it did, fails loudly when a promised window cannot be kept, and prepares customer arrival messages you send yourself. No map, no geocoding, no network.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Route &amp; Job Sequencer <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service &amp; repairs · India and the Philippines</p>
+    <h1>Daily route and job sequencer for small service firms</h1>
+    <p class="lede">Dispatchers assign calls by phone, technicians crisscross the city, and customers get no ETA. This puts the day on one board: an order that respects the windows you promised, the reasoning under every call, a loud refusal when a promise cannot be kept, and an arrival message you send yourself.</p>
+    <div class="who">
+      <span class="pill">Service firms with 3 to 20 field technicians</span>
+      <span class="pill reg">No map · no address lookup · no network</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>The honest version of this tool</h2>
+    <p>Every other tool of this shape has a map in it. This one does not, and the difference is worth stating before anything else.</p>
+    <p>It has <strong>no map, no geocoder, no coordinates, no address lookup and no network access of any kind</strong>. It cannot measure a drive time and it never claims to have. Everything it knows about getting around your city is a figure <em>you</em> typed in for a pair of localities <em>you</em> named, carrying your name and the date you entered it. Every arrival time it shows is arithmetic on those figures plus your own estimate of how long each call takes — and it says so, on the screen, above the plan, on every tab, and in the printed sheet.</p>
+    <p>That sounds like a limitation. In a two-person dispatch office it is closer to the opposite: the dispatcher already knows that Lakeside is forty minutes in the morning and twenty-five after three, and no routing API knows that their van driver stops for tea. What they do not have is somewhere to put that knowledge where it sequences a day and catches a broken promise before the customer rings.</p>
+
+    <h2>What it does</h2>
+
+    <p><strong>It suggests an order, and shows its working.</strong> Group the city into localities, give the hop times you actually experience, and each technician's calls are laid out in an order that respects the windows you promised. Under every call it says why that call is there:</p>
+    <pre>#2  Anand K   North ward · 5 Mill St                        [ESTIMATE]
+    arrive 11:50   start 11:50   finish 12:50   travel 30 min
+    planned 60 min   window 09:00-14:00
+
+    Why this call is here
+      · the window agreed with this customer, 09:00 to 14:00, closes
+        before the other calls still on the list
+      · 30 min to get there: your estimate North ward → South ward,
+        used in reverse
+      · leaves the previous call at 11:20 after your 10 min wrap-up
+        allowance</pre>
+
+    <p><strong>It will not call that an optimal route.</strong> Ordering calls across a city with promised arrival windows is the vehicle routing problem with time windows, and it is NP-hard — nobody computes the true best order for twenty calls on a laptop in a morning. The rule this tool uses is written on the screen: <em>whichever call's window closes first, nearest locality breaking the tie.</em> That is what a good dispatcher does on paper. A tool that said "optimal" would invite the person holding the phone to stop thinking, and they know more about their own city than it ever will. Pin any call to a position of your own and it is taken in your order.</p>
+
+    <p><strong>It fails loudly.</strong> This is the part most of these tools get wrong. A call that cannot be fitted is never quietly moved to the afternoon, never dropped off the bottom of a sheet, and never left to be discovered at eleven o'clock. It goes in red above the plan with the thing that stopped it, named:</p>
+    <pre>1 call(s) could not be fitted — these promises are not kept by this plan
+
+  Farid M · j-4        [WINDOW TOO SHORT]
+  the call is planned at 90 min but the window agreed with the
+  customer, 10:00 to 11:00, is only 60 min wide — it cannot be kept
+  however the day is ordered
+
+  Hema S · j-3         [NO TRAVEL ESTIMATE]
+  no travel estimate from South ward to Lakeside. This tool will not
+  guess, and it will not treat a missing estimate as a short drive —
+  enter the figure under Localities and travel and plan again.
+
+  Devi R · j-7         [WINDOW MISSED]
+  the earliest this call can be reached is 11:10 (leave 10:30, 10 min
+  wrap-up, 30 min travel: your estimate North ward → South ward used
+  in reverse), but to finish inside the 09:00-12:00 window agreed with
+  the customer it has to start by 11:00
+  Blocked behind Bina Rao on Ravi's day.</pre>
+    <p>And calls nobody has been given appear just as loudly. <strong>An empty plan is not a finished day.</strong></p>
+
+    <p><strong>It treats the customer's ETA as a promise.</strong> It writes the message, labels the time an estimate inside the message itself, lists the assumptions it rests on, and hands over a WhatsApp or SMS link to tap on your own phone. It cannot send anything — there is no network access here at all — so "prepared" and "sent" are separate states and only you can set the second. Nothing is ever drawn as sent that you did not send.</p>
+    <p>Then the day happens. A call overruns, and every arrival behind it moves. The board recalculates and flags the promises that have gone stale, with the cause:</p>
+    <pre>Anand K   [CUSTOMER WAS TOLD]   Ravi    plan now says 11:50-12:20
+
+STALE: this customer was told 11:10-11:40 and the plan now says
+11:50-12:20, 40 min later (Bina Rao ran 35 min over). Write to them
+again.</pre>
+
+    <p><strong>It corrects your own estimates.</strong> Technicians press start and stop. Those captured times are the only facts on the board, and the tool draws them differently from everything else for exactly that reason. Their real job is to fix your figures:</p>
+    <pre>AC service
+  your estimate 60 min · average 82 min · range 50-115 · 9 finished · 7 over
+  Averaging 82 min against your 60 min estimate, 22 min longer.
+  Consider raising the estimate to 82 min.
+
+Fridge repair
+  your estimate 45 min · no finished calls
+  No finished call has been captured under this service type yet, so
+  there is nothing to check the estimate against.</pre>
+    <p>"No evidence" is a different statement from "the estimate is right", and the tool will not let the second be read off the first.</p>
+
+    <h2>A worked morning</h2>
+    <p>Sunrise Cooling has two technicians. The dispatcher has described the city as three localities and entered the hops she knows: North to South is thirty minutes, North to Lakeside twenty-five, South to Lakeside forty, and a hop inside North ward is ten.</p>
+    <pre>Ravi   shift 09:00-17:00, starts in North ward
+Anil   shift 09:00-18:00, starts in South ward
+
+j-1  Bina Rao   South ward   AC service      60 min   window 09:00-11:00  → Ravi
+j-2  Anand K    North ward   AC service      60 min   window 09:00-14:00  → Ravi
+j-3  Hema S     Lakeside     Fridge repair   45 min   no window           → Anil
+j-4  Farid M    North ward   AC service      90 min   window 10:00-11:00  → Anil
+j-5  Gita P     North ward   Fridge repair   45 min   no window           → nobody</pre>
+    <p>The plan that comes out is three calls placed, one refused and one unassigned — and the refusals are the useful part.</p>
+    <pre>Anil   1 call · travel 40 min (your estimates) · finishes about 10:25
+  #1  Hema S     Lakeside     arrive 09:40  start 09:40  finish 10:25
+      no window was agreed with this customer, so it goes after the
+      calls that have one
+      40 min to get there: your estimate South ward → Lakeside,
+      entered by Meena on 2026-12-15
+
+Ravi   2 calls · travel 30 min · work 120 min · finishes about 12:10
+  #1  Bina Rao   South ward   arrive 09:30  start 09:30  finish 10:30
+      the window agreed with this customer, 09:00 to 11:00, closes
+      before the other calls still on the list
+  #2  Anand K    North ward   arrive 11:10  start 11:10  finish 12:10
+      30 min to get there: your estimate North ward → South ward,
+      used in reverse
+      leaves the previous call at 10:40 after your 10 min wrap-up
+
+COULD NOT BE FITTED
+  Farid M   the call is planned at 90 min but the window agreed with
+            the customer, 10:00 to 11:00, is only 60 min wide
+
+NOT ASSIGNED TO ANYBODY
+  Gita P    North ward · 45 min · no window agreed</pre>
+    <p>Farid's booking was impossible the moment it was taken, and the dispatcher now knows at nine in the morning rather than at five past eleven. Gita is on nobody's list and the board says so in red rather than simply not mentioning her.</p>
+    <p>Then Bina's AC turns out to need a new capacitor. Ravi presses stop at 11:10 instead of the planned 10:30. Anand's arrival moves from 11:10 to 11:50, and because Anand was already told 11:10–11:40, his promise is flagged stale with the reason attached. One message to send, and nobody rings to ask where the van is.</p>
+
+    <h2>Who it's for</h2>
+    <p>Service firms with roughly <strong>3 to 20 field technicians</strong> in India and the Philippines: AC and refrigeration, appliance repair, plumbing, electrical, pest control, water purifiers, inverter and solar maintenance, lift servicing, aircon cleaning. The firms where the dispatcher is also the owner, the phone is also the booking system, and nobody is going to buy fleet software.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o daily-route-job-sequencer .
+./daily-route-job-sequencer
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./daily-route-job-sequencer -addr 127.0.0.1:8336 -data ~/dispatch.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+    <p>Start under <strong>People &amp; localities</strong>: describe your city as four or five localities, give each one a within-locality hop time, enter the drive times between the pairs you actually use, then add your technicians and your service types.</p>
+
+    <h2>What it stores, and who can read it</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds <strong>personal data</strong>: your customers' names, addresses and telephone numbers, and your technicians' names and numbers.</p>
+    <ul>
+      <li>The file is written with <strong>owner-only permissions</strong>. That means the user account running the tool, plus the system administrator or anybody with root.</li>
+      <li>Anybody with physical access to an unlocked machine, or to an unencrypted backup, can read it. On a shared machine, give the dispatcher their own account.</li>
+      <li><strong>Anybody who can reach the port it listens on</strong> can read everything through the interface — there are no accounts and no password. It binds to <code>127.0.0.1</code> for exactly that reason. Do not move it to <code>0.0.0.0</code> on an office network.</li>
+      <li>Nobody else. The tool makes <strong>no outbound network request of any kind</strong>: no telemetry, no analytics, no update check, no map tiles, no geocoding, no messaging gateway, no third-party script or font.</li>
+    </ul>
+    <p>Back it up by copying that one file. Delete it to delete everything.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>A sequence that argues its case</h3>
+        <p>Every call carries the reasoning that put it there: which window closes first, which travel estimate was used and whose it is, where the wrap-up and the kerbside waiting came from.</p>
+      </div>
+      <div class="feat">
+        <h3>Six named ways to fail</h3>
+        <p>Window already closed · job longer than its own window · window missed behind another call · no capacity left in the shift · no travel estimate for that pair of localities · locality not on the board. Each in its own words, each naming what blocked it.</p>
+      </div>
+      <div class="feat">
+        <h3>A missing estimate is never nought</h3>
+        <p>An unestimated pair of localities blocks the calls that need it and is listed for you to fill in. A guessed number that looks authoritative is worse than a gap you can see.</p>
+      </div>
+      <div class="feat">
+        <h3>Prepared is not sent</h3>
+        <p>The tool writes the message and gives you a link to tap. It has no network access and cannot send anything. Only you can mark it sent, and nothing is ever drawn as sent that you did not send.</p>
+      </div>
+      <div class="feat">
+        <h3>Stale promises surface themselves</h3>
+        <p>When a call overruns, the arrivals behind it are recalculated and the promises that no longer hold are flagged with the overrun that caused them, by name and by minutes.</p>
+      </div>
+      <div class="feat">
+        <h3>Facts drawn differently from arithmetic</h3>
+        <p>Captured start and stop times are marked as recorded. Everything else is marked as an estimate. An arrival nobody recorded is shown as a dash, never as a time.</p>
+      </div>
+      <div class="feat">
+        <h3>Your estimates, corrected by your own data</h3>
+        <p>Actual against estimated per service type, with the range, the count and plain advice — and an explicit "no evidence yet" where nothing has been captured.</p>
+      </div>
+      <div class="feat">
+        <h3>A sheet that carries its own warnings</h3>
+        <p>The printed and CSV day plan carries the caveat, the calls that could not be fitted, the unassigned work and the missing estimates. Paper outlives the screen that explained it.</p>
+      </div>
+      <div class="feat">
+        <h3>Whole minutes, start to finish</h3>
+        <p>Every duration, travel time, window and arrival is whole integer minutes. No floating point anywhere, and a time nobody gave is never mistaken for midnight.</p>
+      </div>
+    </div>
+
+    <h2>Scope and accuracy — what it does not do</h2>
+    <ul>
+      <li><strong>It does not know where anywhere is.</strong> No map, no geocoder, no coordinates. The address field is a note to a human; localities are whatever groupings you say they are.</li>
+      <li><strong>It does not measure drive times and cannot.</strong> If traffic changes, your figures are wrong until you change them.</li>
+      <li><strong>It never claims an optimal route.</strong></li>
+      <li><strong>It does not send messages.</strong> It prepares them and gives you a link.</li>
+      <li><strong>It does not match skills to calls.</strong> The skills field is a note for you to read.</li>
+      <li><strong>It does not assume a missing travel estimate is a short drive.</strong></li>
+      <li><strong>It does not handle shifts across midnight</strong>, several days on one board, or vehicle capacity.</li>
+      <li><strong>It is not a statutory record.</strong> It is a working board, not a wages or attendance register.</li>
+      <li><strong>It does not know whether a technician actually went.</strong> It knows what somebody pressed.</li>
+    </ul>
+
+    <h2>Source</h2>
+    <p>Go, standard library only, MIT licensed. The sequencing rule, the conflict reporting, the promise arithmetic and the estimate-versus-actual figures all live in <code>internal/dispatch</code> as pure functions with tests — including a test for each of the named failures above.</p>
+    <pre>https://github.com/Sreenivas-Sadhu-Prabhakara/daily-route-job-sequencer</pre>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No map. No accounts. Your board stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

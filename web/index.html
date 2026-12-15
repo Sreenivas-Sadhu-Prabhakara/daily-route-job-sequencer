@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Daily Route &amp; Job Sequencer · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Route &amp; Job Sequencer <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your board is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service &amp; repairs · India and the Philippines</p>
+    <h1>Daily route and job sequencer</h1>
+    <p class="lede">Put the day's calls on one board, give each technician an order that respects the windows you promised, and tell every customer when to expect somebody — with the assumptions behind the time written next to it.</p>
+    <div class="who">
+      <span class="pill">Service firms with 3 to 20 field technicians</span>
+      <span class="pill">Runs on your machine</span>
+      <span class="pill warnpill">No map · no address lookup · no network</span>
+    </div>
+  </section>
+
+  <div class="caveat" id="caveat" role="note"></div>
+
+  <div class="siteline">
+    <div class="field">
+      <label for="planfrom">Plan from <span class="hint">leave empty to plan each shift from its start</span></label>
+      <div class="inp"><input type="time" id="planfrom"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="planfrom-now">Plan from now</button>
+      <button class="btn ghost" type="button" id="planfrom-clear">Whole shift</button>
+    </div>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="plan" aria-pressed="true">Today's plan</button>
+    <button type="button" data-tab="jobs" aria-pressed="false">Calls</button>
+    <button type="button" data-tab="etas" aria-pressed="false">Customer ETAs</button>
+    <button type="button" data-tab="people" aria-pressed="false">People &amp; localities</button>
+    <button type="button" data-tab="howlong" aria-pressed="false">How long things really take</button>
+    <button type="button" data-tab="data" aria-pressed="false">Settings &amp; data</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── today's plan ───────── -->
+  <section class="card panel" id="panel-plan">
+    <h2>Today's plan, technician by technician</h2>
+    <div class="counts" id="plan-counts"></div>
+    <div id="plan-alerts"></div>
+    <div class="btnrow">
+      <a class="btn ghost" id="plan-export" href="api/day-plan.csv" download="day-plan.csv">Download the sheet</a>
+      <button class="btn ghost" type="button" id="plan-print">Print it</button>
+    </div>
+    <div id="plan-body"></div>
+    <p class="note">Every arrival time on this page is arithmetic on figures you entered: your estimate of how long each call takes, and your estimate of how long it takes to get between two localities. Nothing here was measured. The order is a suggestion from one simple rule, shown under each call as "why it is here" — pin a call to a position of your own whenever you disagree.</p>
+  </section>
+
+  <!-- ───────── calls ───────── -->
+  <section class="card panel" id="panel-jobs" hidden>
+    <h2>Calls on the board</h2>
+    <div class="tablewrap">
+      <table class="breakdown board" id="jobs-table">
+        <thead>
+          <tr>
+            <th>Call</th><th>Customer</th><th>Locality</th><th>Window</th>
+            <th class="num">Mins</th><th>Technician</th><th class="num">Pinned</th>
+            <th>Status</th><th>Customer told</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="jobs-empty" hidden>No calls on the board yet. There is no work here — this is not a finished day.</p>
+
+    <h3 class="sub">Add or edit a call</h3>
+    <form id="job-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="j-id">Call reference <span class="hint">lower case, hyphens, no spaces</span></label>
+          <div class="inp"><input type="text" id="j-id" required placeholder="j-1042"></div>
+        </div>
+        <div class="field">
+          <label for="j-customer">Customer name</label>
+          <div class="inp"><input type="text" id="j-customer" required></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="j-phone">Phone <span class="hint">for the arrival message you send yourself</span></label>
+          <div class="inp"><input type="text" id="j-phone" inputmode="tel" placeholder="+91 98450 12345"></div>
+        </div>
+        <div class="field">
+          <label for="j-zone">Locality</label>
+          <select id="j-zone" required></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="j-address">Address <span class="hint">in your own words; this tool never looks it up</span></label>
+        <div class="inp"><input type="text" id="j-address"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="j-service">Service type <span class="hint">sets the duration estimate</span></label>
+          <select id="j-service"></select>
+        </div>
+        <div class="field">
+          <label for="j-minutes">How long you think it takes</label>
+          <div class="inp has-suf"><input type="number" id="j-minutes" min="1" max="1440" step="5"><span class="suf">min</span></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="j-window-from">Window agreed, from <span class="hint">leave both empty if none was agreed</span></label>
+          <div class="inp"><input type="time" id="j-window-from"></div>
+        </div>
+        <div class="field">
+          <label for="j-window-to">Window agreed, to</label>
+          <div class="inp"><input type="time" id="j-window-to"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="j-tech">Technician</label>
+          <select id="j-tech"></select>
+        </div>
+        <div class="field">
+          <label for="j-pin">Place it by hand at position <span class="hint">0 to let the sequencer decide</span></label>
+          <div class="inp"><input type="number" id="j-pin" min="0" max="999" step="1" value="0"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="j-notes">Notes</label>
+        <div class="inp"><input type="text" id="j-notes"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save this call</button>
+        <button class="btn ghost" type="reset">Clear the form</button>
+      </div>
+      <p class="note">Saving a reference that is already on the board updates that call. Captured start and stop times are never overwritten by an edit.</p>
+    </form>
+  </section>
+
+  <!-- ───────── customer ETAs ───────── -->
+  <section class="card panel" id="panel-etas" hidden>
+    <h2>What each customer has been told</h2>
+    <p class="hint">An arrival time given to a customer is a promise. This tool cannot send anything — it has no network access at all. It writes the message; you tap the link on your own phone and then mark it sent. Nothing is ever shown as sent that you did not send.</p>
+    <div id="etas-body"></div>
+    <div id="message-box"></div>
+  </section>
+
+  <!-- ───────── people and localities ───────── -->
+  <section class="card panel" id="panel-people" hidden>
+    <h2>Technicians</h2>
+    <div class="tablewrap">
+      <table class="breakdown board" id="techs-table">
+        <thead><tr><th>Code</th><th>Name</th><th>Starts in</th><th>Shift</th><th>Skills</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="techs-empty" hidden>Nobody on the board yet. Add a technician before assigning calls.</p>
+    <form id="tech-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="t-id">Short code</label>
+          <div class="inp"><input type="text" id="t-id" required placeholder="ravi"></div>
+        </div>
+        <div class="field">
+          <label for="t-name">Name</label>
+          <div class="inp"><input type="text" id="t-name" required></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="t-phone">Phone <span class="hint">stays on this machine</span></label>
+          <div class="inp"><input type="text" id="t-phone" inputmode="tel"></div>
+        </div>
+        <div class="field">
+          <label for="t-zone">Starts the day in</label>
+          <select id="t-zone" required></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="t-from">Shift from</label>
+          <div class="inp"><input type="time" id="t-from" required value="09:00"></div>
+        </div>
+        <div class="field">
+          <label for="t-to">Shift to <span class="hint">a shift across midnight is not supported</span></label>
+          <div class="inp"><input type="time" id="t-to" required value="17:00"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="t-skills">Skills <span class="hint">a note for you; this tool does not match on it</span></label>
+        <div class="inp"><input type="text" id="t-skills"></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save this technician</button></div>
+    </form>
+
+    <h3 class="sub">Localities</h3>
+    <p class="hint">A locality is a neighbourhood, barangay, ward or suburb you think of as one place. It is the only geography this tool has: there are no coordinates and no addresses in it. The within-locality figure is how long a hop between two calls inside it takes you — a locality with no figure makes its calls unsequenceable and says so, rather than pretending the hop is free.</p>
+    <div class="tablewrap">
+      <table class="breakdown board" id="zones-table">
+        <thead><tr><th>Code</th><th>Name</th><th class="num">Within</th><th>Note</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <form id="zone-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="z-code">Short code</label>
+          <div class="inp"><input type="text" id="z-code" required placeholder="north"></div>
+        </div>
+        <div class="field">
+          <label for="z-name">Name</label>
+          <div class="inp"><input type="text" id="z-name" placeholder="North ward"></div>
+        </div>
+        <div class="field">
+          <label for="z-within">Hop inside it <span class="hint">leave empty for none</span></label>
+          <div class="inp has-suf"><input type="number" id="z-within" min="0" max="720" step="5"><span class="suf">min</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="z-note">Note</label>
+        <div class="inp"><input type="text" id="z-note"></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save this locality</button></div>
+    </form>
+
+    <h3 class="sub">Travel estimates between localities</h3>
+    <p class="hint"><strong>These are your figures, not measured drive times.</strong> This tool has no routing engine and makes no network request, so it cannot and does not measure anything. Enter what the drive takes you at the time of day you usually do it. An estimate is used in the opposite direction too unless you enter that direction separately.</p>
+    <div id="travel-missing"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="travel-table">
+        <thead><tr><th>From</th><th>To</th><th class="num">Minutes</th><th>Entered by</th><th>On</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <form id="travel-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="v-from">From</label>
+          <select id="v-from" required></select>
+        </div>
+        <div class="field">
+          <label for="v-to">To</label>
+          <select id="v-to" required></select>
+        </div>
+        <div class="field">
+          <label for="v-minutes">Your estimate</label>
+          <div class="inp has-suf"><input type="number" id="v-minutes" min="0" max="720" step="5" required><span class="suf">min</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="v-by">Entered by <span class="hint">so you know whose figure it is</span></label>
+        <div class="inp"><input type="text" id="v-by"></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save this estimate</button></div>
+    </form>
+
+    <h3 class="sub">Service types</h3>
+    <div class="tablewrap">
+      <table class="breakdown board" id="services-table">
+        <thead><tr><th>Code</th><th>What you call it</th><th class="num">Your estimate</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <form id="service-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="s-key">Short code</label>
+          <div class="inp"><input type="text" id="s-key" required placeholder="ac-service"></div>
+        </div>
+        <div class="field">
+          <label for="s-label">Label</label>
+          <div class="inp"><input type="text" id="s-label" placeholder="AC service"></div>
+        </div>
+        <div class="field">
+          <label for="s-minutes">How long it takes</label>
+          <div class="inp has-suf"><input type="number" id="s-minutes" min="1" max="1440" step="5" required value="60"><span class="suf">min</span></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save this service type</button></div>
+    </form>
+  </section>
+
+  <!-- ───────── how long things take ───────── -->
+  <section class="card panel" id="panel-howlong" hidden>
+    <h2>How long things really take</h2>
+    <p class="hint">Your start and stop times are the only facts on this board. Their job is to correct your own estimates — that is what they are collected for. A service type with no finished calls under it is shown as having no evidence, which is a different statement from the estimate being right.</p>
+    <div id="accuracy-body"></div>
+    <h3 class="sub">Every finished call, worst overrun first</h3>
+    <div class="tablewrap">
+      <table class="breakdown board" id="captured-table">
+        <thead><tr><th>Call</th><th>Customer</th><th>Service</th><th>Started</th><th>Finished</th><th class="num">Planned</th><th class="num">Took</th><th class="num">Difference</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="captured-empty" hidden>No call has had both its start and its stop captured yet, so there is nothing to check your estimates against.</p>
+  </section>
+
+  <!-- ───────── settings and data ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>Settings and data</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="c-firm">Firm name <span class="hint">used in the message to the customer</span></label>
+        <div class="inp"><input type="text" id="c-firm"></div>
+      </div>
+      <div class="field">
+        <label for="c-day">The day this board is for</label>
+        <div class="inp"><input type="date" id="c-day"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="c-window">Arrival window given to the customer</label>
+        <div class="inp has-suf"><input type="number" id="c-window" min="0" max="480" step="5"><span class="suf">min</span></div>
+      </div>
+      <div class="field">
+        <label for="c-wrap">Wrap-up between calls <span class="hint">paperwork, loading, signing off</span></label>
+        <div class="inp has-suf"><input type="number" id="c-wrap" min="0" max="240" step="5"><span class="suf">min</span></div>
+      </div>
+      <div class="field">
+        <label for="c-drift">Call a promise stale once it moves by</label>
+        <div class="inp has-suf"><input type="number" id="c-drift" min="1" max="240" step="5"><span class="suf">min</span></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="settings-save">Save these settings</button>
+      <button class="btn ghost" type="button" id="settings-reset">Back to the defaults</button>
+    </div>
+
+    <h3 class="sub">What this tool is not</h3>
+    <p class="hint">It is worth being blunt about this, because every other tool of this kind has a map in it.</p>
+    <pre>It has no map, no address lookup, no coordinates and no routing engine.
+It makes NO outbound network request of any kind. Nothing is measured.
+
+Every travel time in it is a figure a person typed in for a pair of
+localities. Every arrival time it shows is arithmetic on those figures
+plus your own estimate of how long each call takes.
+
+The order it suggests comes from one simple rule, and it shows you the
+rule under every call. It is not an optimal route and it does not claim
+to be: ordering calls with promised time windows is a problem nobody
+solves exactly on a laptop in a morning. Disagree with it freely.</pre>
+
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">One JSON file. It holds your customers' names, addresses and telephone numbers and your technicians' names and numbers. It is written readable by this user account only. Back it up by copying that file; delete it to delete everything.</p>
+    <pre id="data-file-full"></pre>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No map. No accounts. Your board stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
